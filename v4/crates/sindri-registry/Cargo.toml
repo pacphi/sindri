@@ -26,13 +26,11 @@ reqwest = { workspace = true }
 # See ADR-003 (OCI-only registry distribution) and ADR-014 (signed registries).
 oci-client = { workspace = true }
 oci-spec = { workspace = true }
-sigstore = { workspace = true }
 p256 = { workspace = true }
 ecdsa = { workspace = true }
 base64 = { workspace = true }
 # Wave 6A: x509-cert + pkcs8 used only when the `keyless` feature is on.
-# Both are workspace-pinned to match sigstore 0.13's vendored versions, so
-# we don't drag in extra transitive deps for the key-based-only build.
+# Optional, so the key-based-only build doesn't pull them in.
 x509-cert = { workspace = true, optional = true }
 pkcs8 = { workspace = true, optional = true }
 # Wave 5A — D6: tar/gzip OCI layer extraction (path-traversal-safe).
@@ -64,7 +62,8 @@ tokio = { workspace = true }
 # Phase 4.5 cache-eviction tests need to age cache directories deterministically.
 # `filetime` is already a transitive dep (via tar) so this only enables direct use.
 filetime = "0.2"
-rand_core = { version = "0.6", features = ["std", "getrandom"] }
+# Throwaway signing keys in tests (`SigningKey::generate`).
+p256 = { workspace = true, features = ["getrandom"] }
 serde_json = { workspace = true }
 # Wave 5A — D7: in-process HTTP mock server for OCI Distribution Spec tests.
 # These tests do not require network access and run on every `cargo test`

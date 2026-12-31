@@ -25,7 +25,7 @@
 //! configured via [`KeylessTrustRoot`] which is intentionally `Manual`
 //! today: callers pass in PEM blobs they ship with the binary. A future
 //! enhancement may pull these from the official Sigstore TUF repository
-//! (sigstore 0.13's `trust::sigstore::SigstoreTrustRoot`), but Wave 6A
+//! (for example with the `sigstore` crate's `SigstoreTrustRoot`), but Wave 6A
 //! deliberately keeps the network surface small — a single Rekor lookup
 //! per verification, no TUF refresh.
 //!
@@ -512,7 +512,7 @@ fn parse_and_validate_fulcio_cert(
     // 3. Validate the issuer DN against the trust bundle. We accept any
     //    chain whose leaf-issuer-DN matches a root-subject-DN (see
     //    note above for the simplification rationale).
-    let leaf_issuer_dn = cert.tbs_certificate.issuer.to_string();
+    let leaf_issuer_dn = cert.tbs_certificate().issuer().to_string();
     let trust_subjects = collect_pem_subject_dns(fulcio_roots_pem)?;
     if !trust_subjects.iter().any(|s| s == &leaf_issuer_dn) {
         return Err(RegistryError::FulcioChainInvalid {
@@ -535,14 +535,14 @@ fn parse_and_validate_fulcio_cert(
     //    comparison against the Rekor timestamp. `x509_cert::Time`
     //    converts via `to_unix_duration`.
     let not_before = cert
-        .tbs_certificate
-        .validity
+        .tbs_certificate()
+        .validity()
         .not_before
         .to_unix_duration()
         .as_secs() as i64;
     let not_after = cert
-        .tbs_certificate
-        .validity
+        .tbs_certificate()
+        .validity()
         .not_after
         .to_unix_duration()
         .as_secs() as i64;
@@ -612,7 +612,7 @@ fn collect_pem_subject_dns(pem_bundle: &[u8]) -> Result<Vec<String>, RegistryErr
                 registry: "<trust-bundle>".into(),
                 detail: format!("trust bundle DER parse failed: {}", err),
             })?;
-        out.push(cert.tbs_certificate.subject.to_string());
+        out.push(cert.tbs_certificate().subject().to_string());
         cursor = block_end;
     }
     if out.is_empty() {
@@ -635,9 +635,8 @@ fn collect_pem_subject_dns(pem_bundle: &[u8]) -> Result<Vec<String>, RegistryErr
 fn extract_san_and_issuer(cert: &x509_cert::Certificate) -> Result<(String, String), String> {
     use x509_cert::der::Encode;
     let extensions = cert
-        .tbs_certificate
-        .extensions
-        .as_ref()
+        .tbs_certificate()
+        .extensions()
         .ok_or_else(|| "cert has no extensions".to_string())?;
 
     // OID 2.5.29.17 = subjectAltName
@@ -942,8 +941,8 @@ mod tests {
     use base64::Engine as _;
     use ecdsa::signature::Signer;
     use p256::ecdsa::{Signature, SigningKey};
+    use p256::elliptic_curve::Generate;
     use p256::pkcs8::EncodePublicKey;
-    use rand_core::OsRng;
 
     // -- VerificationMode parse round-trip --------------------------------
 
@@ -1064,7 +1063,7 @@ mod tests {
         log_index: i64,
         log_id: &str,
     ) -> (Vec<u8>, Vec<u8>) {
-        let signing = SigningKey::random(&mut OsRng);
+        let signing = SigningKey::generate();
         let pubkey = signing.verifying_key();
         let pubkey_pem = pubkey
             .to_public_key_pem(p256::pkcs8::LineEnding::LF)
@@ -1119,7 +1118,7 @@ mod tests {
         let (bundle, pubkey) = synth_rekor_bundle("Ym9keQ==", 1_700_000_000, 42, "test-log");
         let mut v: serde_json::Value = serde_json::from_slice(&bundle).unwrap();
         // Replace SET with a syntactically valid but unrelated signature.
-        let other_signing = SigningKey::random(&mut OsRng);
+        let other_signing = SigningKey::generate();
         let canonical = serde_json::json!({
             "body": "Ym9keQ==",
             "integratedTime": 1_700_000_000,
@@ -1140,7 +1139,7 @@ mod tests {
 
     #[test]
     fn rekor_inclusion_proof_fails_on_missing_fields() {
-        let pubkey = SigningKey::random(&mut OsRng)
+        let pubkey = SigningKey::generate()
             .verifying_key()
             .to_public_key_pem(p256::pkcs8::LineEnding::LF)
             .unwrap()

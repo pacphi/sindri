@@ -196,7 +196,9 @@ pub fn auto_emit_after_apply(lockfile: &Lockfile, cwd: &Path) -> std::io::Result
 
 fn render_spdx(lockfile: &Lockfile) -> String {
     let doc_uuid = uuid::Uuid::new_v4();
-    let created = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let created = jiff::Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
     let tool_id = format!("Tool: sindri-{}", env!("CARGO_PKG_VERSION"));
 
     let packages: Vec<serde_json::Value> = lockfile.components.iter().map(spdx_package).collect();
@@ -336,7 +338,9 @@ fn spdx_package(comp: &ResolvedComponent) -> serde_json::Value {
 
 fn render_cyclonedx(lockfile: &Lockfile) -> String {
     let serial = format!("urn:uuid:{}", uuid::Uuid::new_v4());
-    let timestamp = chrono::Utc::now().format("%Y-%m-%dT%H:%M:%SZ").to_string();
+    let timestamp = jiff::Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%SZ")
+        .to_string();
     let tool_version = env!("CARGO_PKG_VERSION");
 
     let components: Vec<serde_json::Value> =

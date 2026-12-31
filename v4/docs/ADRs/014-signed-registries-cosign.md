@@ -72,7 +72,7 @@ Binary asset checksums are verified at download time during `sindri apply`.
 **Negative / Risks**
 
 - Cosign toolchain must be available or embedded. Mitigation: embed cosign verification
-  as a Rust library (`sigstore-rs`) rather than shelling out.
+  in Rust (`sindri-registry`) rather than shelling out.
 - Key rotation requires a documented process. Mitigation: publish key rotation policy
   in `sindri.dev/security`.
 

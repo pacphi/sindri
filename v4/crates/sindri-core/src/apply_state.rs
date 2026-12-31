@@ -423,7 +423,7 @@ fn is_lock_contention(err: &std::io::Error) -> bool {
 
 /// Return the current UTC time as an RFC-3339 string.
 ///
-/// Uses `std::time::SystemTime` to avoid adding `chrono` to `sindri-core`'s
+/// Uses `std::time::SystemTime` to avoid adding a date library to `sindri-core`'s
 /// public API surface.  Sub-second precision is dropped — that is fine for a
 /// state-transition log where entries are typically seconds apart.
 pub fn now_rfc3339() -> String {

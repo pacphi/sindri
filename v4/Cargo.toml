@@ -29,7 +29,7 @@ flate2 = "1"
 # ISO-8601 / RFC-3339 date parsing for `--since` filters in `sindri ledger
 # stats` (PR #217); `std` feature added for SBOM creationInfo timestamps
 # in `sindri bom` (PR #219). Union of both PRs' feature sets.
-chrono = { version = "0.4", default-features = false, features = ["clock", "serde", "std"] }
+jiff = { version = "1.1", default-features = false, features = ["std"] }
 thiserror = "2"
 anyhow = "1"
 tokio = { version = "1", features = ["full"] }
@@ -42,23 +42,17 @@ reqwest = { version = "0.12", features = ["json", "rustls-tls", "blocking"], def
 semver = "1"
 # OCI client (successor to oci-distribution; ADR-003). Wired into sindri-registry
 # scaffold in Wave 3A.1; live OCI fetch lands in Wave 3A.2.
-oci-client = { version = "0.17", default-features = false, features = ["rustls-tls"] }
+oci-client = { version = "0.19", default-features = false, features = ["rustls-tls"] }
 # OCI image-layout v1.1 spec types — used by `LocalOciSource` to read/walk
 # on-disk layouts (DDD-08, ADR-028 — Phase 2). Pure-data structs, no I/O.
 # Apache-2.0 licensed.
 oci-spec = "0.9"
-# cosign / sigstore verification (ADR-014). Trust-key loading lands in Wave 3A.1;
-# signature-manifest verification lands in Wave 3A.2. We intentionally keep the
-# feature surface small to minimise compile time.
-sigstore = { version = "0.13", default-features = false, features = ["cosign", "sigstore-trust-root", "rustls-tls"] }
 # ECDSA P-256 verifying key parsing for the `CosignVerifier` trust-key loader.
-p256 = { version = "0.13", default-features = false, features = ["ecdsa", "pem", "pkcs8", "std"] }
-ecdsa = { version = "0.16", default-features = false, features = ["pem", "pkcs8"] }
+p256 = { version = "0.14", default-features = false, features = ["ecdsa", "pem", "pkcs8", "std"] }
+ecdsa = { version = "0.17", default-features = false, features = ["pem", "pkcs8"] }
 # x509 certificate parsing for keyless cosign verification (ADR-014 D1, Wave 6A).
-# Pinned to 0.2 to match the version vendored inside sigstore 0.13.
-x509-cert = { version = "0.2", default-features = false, features = ["std"] }
+x509-cert = { version = "0.3", default-features = false, features = ["std"] }
 # DER + PEM trait imports used by the keyless verifier alongside `x509-cert`.
-# Matches sigstore 0.13's pinned version.
 pkcs8 = { version = "0.11", default-features = false, features = ["std"] }
 # base64 decoding for cosign signature annotation payloads (ADR-014).
 base64 = "0.22"
@@ -73,7 +67,7 @@ tar = "0.4"
 zstd = "0.13"
 # Git source (`GitSource`) — libgit2 bindings, vendored libgit2 for cross-OS
 # determinism (Phase 3.1, ADR-028). Apache-2.0 / MIT dual-licensed.
-git2 = { version = "0.21", default-features = false, features = ["vendored-libgit2"] }
+git2 = { version = "0.22", default-features = false, features = ["vendored-libgit2"] }
 # Embedded OCI registry server for `sindri registry serve` (Phase 3.2,
 # ADR-028). MIT-licensed.
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "macros"] }
