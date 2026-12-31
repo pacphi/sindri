@@ -1,105 +1,43 @@
-# Sindri — `v3` branch (Rust workspace, GitNexus-indexed)
+# Sindri: the `v3` branch
 
-This project is indexed by GitNexus as **sindri** (29394 symbols, 44490 relationships, 300 execution flows). Use the GitNexus MCP tools to understand code, assess impact, and navigate safely.
+The Rust version of Sindri that is in active use. It sets up development environments in the cloud or in Docker from
+YAML files.
 
-> If any GitNexus tool warns the index is stale, run `npx gitnexus analyze` in terminal first.
-> The `.gitnexus/` directory is **gitignored** — every developer regenerates it locally.
+## Where things are
 
-## Always Do
+- `v3/crates/`: the Rust code. `sindri` is the command people run, and the other crates each do one job.
+- `v3/extensions/`: one folder per extension. `v3/registry.yaml` lists them, `v3/profiles.yaml` groups them, and
+  `v3/compatibility-matrix.yaml` says which versions work together.
+- `v3/schemas/`: what the YAML files may contain.
+- `v3/docs/`: this version's documents. Start with `ARCHITECTURE.md`, `EXTENSIONS.md` and `MAINTAINER_GUIDE.md`.
 
-- **MUST run impact analysis before editing any symbol.** Before modifying a function, class, or method, run `gitnexus_impact({target: "symbolName", direction: "upstream"})` and report the blast radius (direct callers, affected processes, risk level) to the user.
-- **MUST run `gitnexus_detect_changes()` before committing** to verify your changes only affect expected symbols and execution flows.
-- **MUST warn the user** if impact analysis returns HIGH or CRITICAL risk before proceeding with edits.
-- When exploring unfamiliar code, use `gitnexus_query({query: "concept"})` to find execution flows instead of grepping. It returns process-grouped results ranked by relevance.
-- When you need full context on a specific symbol — callers, callees, which execution flows it participates in — use `gitnexus_context({name: "symbolName"})`.
+## Commands
 
-## When Debugging
-
-1. `gitnexus_query({query: "<error or symptom>"})` — find execution flows related to the issue
-2. `gitnexus_context({name: "<suspect function>"})` — see all callers, callees, and process participation
-3. `READ gitnexus://repo/sindri/process/{processName}` — trace the full execution flow step by step
-4. For regressions: `gitnexus_detect_changes({scope: "compare", base_ref: "v3"})` — see what your branch changed
-
-## When Refactoring
-
-- **Renaming**: MUST use `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` first. Review the preview — graph edits are safe, text_search edits need manual review. Then run with `dry_run: false`.
-- **Extracting/Splitting**: MUST run `gitnexus_context({name: "target"})` to see all incoming/outgoing refs, then `gitnexus_impact({target: "target", direction: "upstream"})` to find all external callers before moving code.
-- After any refactor: run `gitnexus_detect_changes({scope: "all"})` to verify only expected files changed.
-
-## Never Do
-
-- NEVER edit a function, class, or method without first running `gitnexus_impact` on it.
-- NEVER ignore HIGH or CRITICAL risk warnings from impact analysis.
-- NEVER rename symbols with find-and-replace — use `gitnexus_rename` which understands the call graph.
-- NEVER commit changes without running `gitnexus_detect_changes()` to check affected scope.
-- NEVER commit `.gitnexus/` — it is gitignored on every branch.
-
-## Tools Quick Reference
-
-| Tool | When to use | Command |
-|------|-------------|---------|
-| `query` | Find code by concept | `gitnexus_query({query: "auth validation"})` |
-| `context` | 360-degree view of one symbol | `gitnexus_context({name: "validateUser"})` |
-| `impact` | Blast radius before editing | `gitnexus_impact({target: "X", direction: "upstream"})` |
-| `detect_changes` | Pre-commit scope check | `gitnexus_detect_changes({scope: "staged"})` |
-| `rename` | Safe multi-file rename | `gitnexus_rename({symbol_name: "old", new_name: "new", dry_run: true})` |
-| `cypher` | Custom graph queries | `gitnexus_cypher({query: "MATCH ..."})` |
-
-## Impact Risk Levels
-
-| Depth | Meaning | Action |
-|-------|---------|--------|
-| d=1 | WILL BREAK — direct callers/importers | MUST update these |
-| d=2 | LIKELY AFFECTED — indirect deps | Should test |
-| d=3 | MAY NEED TESTING — transitive | Test if critical path |
-
-## Build & test
+The Rust version is set in `v3/rust-toolchain.toml`.
 
 ```bash
-cd v3 && cargo build --workspace
-cd v3 && cargo test --workspace
-cd v3 && cargo clippy --workspace --all-targets -- -D warnings
-cd v3 && cargo fmt --all --check
+cd v3
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo build --workspace
+cargo audit --deny warnings      # the same audit as CI
 ```
 
-## Resources
+## Rules
 
-| Resource | Use for |
-|----------|---------|
-| `gitnexus://repo/sindri/context` | Codebase overview, check index freshness |
-| `gitnexus://repo/sindri/clusters` | All functional areas |
-| `gitnexus://repo/sindri/processes` | All execution flows |
-| `gitnexus://repo/sindri/process/{name}` | Step-by-step execution trace |
+- **No crossing streams.** Never merge or cherry-pick from another version branch. Make the fix here, against this
+  branch's own files.
+- Keep dependencies inside their current major version (current minor for 0.x packages). Ask before a bigger jump.
+- An audit exception goes in `v3/.cargo/audit.toml`, with every detail the comment at its top asks for.
+- Before you change, rename or remove a function, find everything that uses it, and say so first if the change reaches
+  far. If the GitNexus tools are set up, use `impact` for this, and `detect_changes` before a commit. If not, search
+  the code.
+- `sindri deploy` and `sindri destroy` can create or delete real cloud machines that cost money. Ask before running
+  them against anything but local Docker.
+- Never commit `.gitnexus/`, secrets or a real `sindri.yaml` with account details.
 
-## Self-Check Before Finishing
+## Changes
 
-Before completing any code modification task, verify:
-1. `gitnexus_impact` was run for all modified symbols
-2. No HIGH/CRITICAL risk warnings were ignored
-3. `gitnexus_detect_changes()` confirms changes match expected scope
-4. All d=1 (WILL BREAK) dependents were updated
-
-## Keeping the Index Fresh
-
-After committing code changes, regenerate the local index:
-
-```bash
-npx gitnexus analyze
-# or with embeddings:
-npx gitnexus analyze --embeddings
-```
-
-To check whether embeddings exist, inspect `.gitnexus/meta.json` — the `stats.embeddings` field shows the count (0 means no embeddings). **Running analyze without `--embeddings` will delete any previously generated embeddings.**
-
-> Claude Code users: A PostToolUse hook handles this automatically after `git commit` and `git merge`.
-
-## CLI Skill Files
-
-| Task | Read this skill file |
-|------|---------------------|
-| Understand architecture / "How does X work?" | `.claude/skills/gitnexus/gitnexus-exploring/SKILL.md` |
-| Blast radius / "What breaks if I change X?" | `.claude/skills/gitnexus/gitnexus-impact-analysis/SKILL.md` |
-| Trace bugs / "Why is X failing?" | `.claude/skills/gitnexus/gitnexus-debugging/SKILL.md` |
-| Rename / extract / split / refactor | `.claude/skills/gitnexus/gitnexus-refactoring/SKILL.md` |
-| Tools, resources, schema reference | `.claude/skills/gitnexus/gitnexus-guide/SKILL.md` |
-| Index, status, clean, wiki CLI commands | `.claude/skills/gitnexus/gitnexus-cli/SKILL.md` |
+Open pull requests against `v3`. The CI steps live on `main` in `.github/workflows/ci-v3.yml`. Patch releases come from
+`v3.1.x`, not from this branch.
