@@ -41,4 +41,15 @@ ignore = [
     # Exit: remove when the v3 line replaces serde_yaml_ng, or a serde_yaml_ng 0.10.x drops
     #   unsafe-libyaml.
     "RUSTSEC-2024-0449",
+
+    # RUSTSEC-2026-0543: chrono is unmaintained (no vulnerability, no patched release)
+    #   https://rustsec.org/advisories/RUSTSEC-2026-0543
+    # Path: sindri and most workspace crates -> chrono 0.4.44 (direct; no third-party crate
+    #       pulls it in)
+    # Cannot fix in-major: the advisory suggests jiff or time; either is a new library in about
+    #   40 files. v4 has moved to jiff.
+    # Reachability: used at runtime for timestamps in ledgers, backups, BOMs and provider status.
+    # Exit: remove if chrono is maintained again or the line moves to another date library. Look
+    #   again at once if a vulnerability is reported in chrono: no fix would be coming.
+    "RUSTSEC-2026-0543",
 ]
