@@ -218,7 +218,6 @@ $RECYCLE.BIN/
 
 # Claude Code and Claude Flow generated files
 .claude/
-CLAUDE.md
 .claude-flow/
 claude-flow.config.json
 coordination/
