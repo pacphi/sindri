@@ -17,8 +17,8 @@
 
 use ecdsa::signature::Signer;
 use p256::ecdsa::{Signature, SigningKey};
+use p256::elliptic_curve::Generate;
 use p256::pkcs8::{EncodePublicKey, LineEnding};
-use rand_core::OsRng;
 use sindri_registry::{CosignVerifier, EmbeddedKey};
 use std::path::Path;
 use tempfile::TempDir;
@@ -62,7 +62,7 @@ fn cosign_payload(manifest_digest: &str) -> Vec<u8> {
 #[test]
 fn embedded_key_verifies_signature_with_empty_disk_trust() {
     // Generate keypair.
-    let signing = SigningKey::random(&mut OsRng);
+    let signing = SigningKey::generate();
     let verifying = signing.verifying_key();
     let pem = verifying.to_public_key_pem(LineEnding::LF).unwrap();
 
@@ -99,7 +99,7 @@ fn embedded_key_verifies_signature_with_empty_disk_trust() {
 #[test]
 fn embedded_key_filtered_when_valid_until_in_past() {
     // Generate keypair.
-    let signing = SigningKey::random(&mut OsRng);
+    let signing = SigningKey::generate();
     let verifying = signing.verifying_key();
     let pem = verifying.to_public_key_pem(LineEnding::LF).unwrap();
 
@@ -134,8 +134,8 @@ fn embedded_key_filtered_when_valid_until_in_past() {
 #[test]
 fn embedded_keys_merge_across_rotation_overlap() {
     // Two generations of the same registry's key — both active.
-    let sk_a = SigningKey::random(&mut OsRng);
-    let sk_b = SigningKey::random(&mut OsRng);
+    let sk_a = SigningKey::generate();
+    let sk_b = SigningKey::generate();
     let pem_a = sk_a
         .verifying_key()
         .to_public_key_pem(LineEnding::LF)

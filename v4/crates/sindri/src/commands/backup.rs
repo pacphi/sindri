@@ -181,7 +181,9 @@ pub fn run_restore(args: RestoreArgs) -> i32 {
 }
 
 fn resolve_output_path(output: Option<&Path>, cwd: &Path, compression: Compression2) -> PathBuf {
-    let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
+    let stamp = jiff::Timestamp::now()
+        .strftime("%Y%m%dT%H%M%SZ")
+        .to_string();
     let default_name = format!("sindri-backup-{}.{}", stamp, compression.extension());
     match output {
         Some(p) if p.is_dir() => p.join(default_name),

@@ -123,20 +123,19 @@ async fn fetch_index_succeeds_with_valid_layer() {
 
 #[tokio::test]
 async fn bearer_token_negotiation() {
-    // First request returns 401 with WWW-Authenticate: Bearer realm=…
-    // pointing at /token. The oci-client library is expected to call /token,
-    // collect the bearer, then retry the manifest GET with Authorization.
+    // Real registries answer a request without a token with 401 and
+    // `WWW-Authenticate: Bearer realm=…`. The oci-client library is expected
+    // to fetch a token from that realm, then retry with Authorization.
     let server = MockServer::start().await;
     let layer = b"version: 1\nregistry: bearer-mock\ncomponents: []\n";
     let manifest = make_index_manifest(layer);
     let layer_digest = format!("sha256:{}", sha256_hex(layer));
     let realm = format!("{}/token", server.uri());
 
-    // oci-client's auth flow starts with `GET /v2/` to discover the bearer
-    // challenge — it does NOT key off a 401 on the manifest URL itself.
-    // See `oci-client::Client::_auth` (the `version request` step).
+    // Every request without the token gets the challenge. The higher priority
+    // number makes this the fallback for the mocks below.
     Mock::given(method("GET"))
-        .and(path("/v2/"))
+        .and(path_regex("^/v2/"))
         .respond_with(
             ResponseTemplate::new(401).insert_header(
                 "WWW-Authenticate",
@@ -147,6 +146,7 @@ async fn bearer_token_negotiation() {
                 .as_str(),
             ),
         )
+        .with_priority(10)
         .mount(&server)
         .await;
 

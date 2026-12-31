@@ -238,7 +238,8 @@ impl GitSourceRuntime {
                 )));
             }
             let pattern = format!("{}/", subdir.display());
-            co.path(pattern);
+            co.path(pattern.as_str())
+                .map_err(|e| SourceError::Io(format!("checkout path {}: {}", pattern, e)))?;
         }
 
         repo.checkout_tree(tree.as_object(), Some(&mut co))

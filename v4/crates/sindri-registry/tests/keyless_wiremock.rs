@@ -174,11 +174,11 @@ fn canonicalise_into(v: &serde_json::Value, out: &mut Vec<u8>) {
 /// Build a Rekor signing key pair and return its (signing PKCS#8 PEM,
 /// pubkey SPKI PEM).
 fn make_rekor_keypair() -> (String, String) {
-    use ecdsa::elliptic_curve::rand_core::OsRng;
     use p256::ecdsa::SigningKey;
+    use p256::elliptic_curve::Generate;
     use p256::pkcs8::EncodePrivateKey;
     use p256::pkcs8::EncodePublicKey;
-    let sk = SigningKey::random(&mut OsRng);
+    let sk = SigningKey::generate();
     let sk_pem = sk
         .to_pkcs8_pem(p256::pkcs8::LineEnding::LF)
         .unwrap()

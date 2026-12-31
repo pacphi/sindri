@@ -40,7 +40,7 @@ fn current_rfc3339() -> String {
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default();
     // Minimal RFC3339 — `YYYY-MM-DDTHH:MM:SSZ` from a unix timestamp.
-    // Avoids pulling in `chrono` for a single format. Active-key filter
+    // Avoids pulling in a date library for a single format. Active-key filter
     // uses lexicographic comparison, which RFC3339 supports.
     let secs = now.as_secs();
     let (year, month, day, hour, minute, second) = unix_to_ymdhms(secs);
@@ -105,7 +105,7 @@ impl TrustedKey {
                 detail: e.to_string(),
             }
         })?;
-        let spki_der = key.to_encoded_point(false);
+        let spki_der = key.to_sec1_point(false);
         let mut hasher = Sha256::new();
         hasher.update(spki_der.as_bytes());
         let digest = hasher.finalize();
@@ -887,15 +887,15 @@ mod tests {
     use super::*;
     use ecdsa::signature::Signer;
     use p256::ecdsa::SigningKey;
+    use p256::elliptic_curve::Generate;
     use p256::pkcs8::EncodePublicKey;
-    use rand_core::OsRng;
     use std::fs;
     use tempfile::TempDir;
 
     fn write_test_key(dir: &Path, registry: &str, key_idx: usize) -> String {
         let registry_dir = dir.join(registry);
         fs::create_dir_all(&registry_dir).unwrap();
-        let signing = SigningKey::random(&mut OsRng);
+        let signing = SigningKey::generate();
         let verifying = VerifyingKey::from(&signing);
         let pem = verifying
             .to_public_key_pem(p256::pkcs8::LineEnding::LF)
@@ -916,7 +916,7 @@ mod tests {
         let dir = Box::leak(Box::new(tmp));
         let registry_dir = dir.path().join(registry);
         fs::create_dir_all(&registry_dir).unwrap();
-        let signing = SigningKey::random(&mut OsRng);
+        let signing = SigningKey::generate();
         let verifying = VerifyingKey::from(&signing);
         let pem = verifying
             .to_public_key_pem(p256::pkcs8::LineEnding::LF)
@@ -1061,7 +1061,7 @@ mod tests {
     fn verify_fails_with_wrong_key() {
         // Trust set contains key A; we sign with key B.
         let (_signing_a, verifier) = fixture_verifier("acme");
-        let signing_b = SigningKey::random(&mut OsRng);
+        let signing_b = SigningKey::generate();
         let manifest_digest = format!("sha256:{}", "c".repeat(64));
         let payload = simple_signing_payload(&manifest_digest);
         let sig: Signature = signing_b.sign(&payload);
@@ -1111,7 +1111,7 @@ mod tests {
 
     #[test]
     fn verify_payload_with_keys_succeeds_against_scoped_key() {
-        let signing = SigningKey::random(&mut OsRng);
+        let signing = SigningKey::generate();
         let verifying = VerifyingKey::from(&signing);
         let pem = verifying
             .to_public_key_pem(p256::pkcs8::LineEnding::LF)
@@ -1140,8 +1140,8 @@ mod tests {
         // would verify, but the scoped override list excludes it. The
         // override-takes-precedence rule says the verification must
         // FAIL because the scoped list doesn't accept key A.
-        let registry_signing = SigningKey::random(&mut OsRng);
-        let override_signing = SigningKey::random(&mut OsRng);
+        let registry_signing = SigningKey::generate();
+        let override_signing = SigningKey::generate();
         let override_verifying = VerifyingKey::from(&override_signing);
         let override_pem = override_verifying
             .to_public_key_pem(p256::pkcs8::LineEnding::LF)
@@ -1210,7 +1210,7 @@ mod tests {
     fn load_keys_from_paths_round_trip() {
         use std::io::Write;
         let tmp = TempDir::new().unwrap();
-        let signing = SigningKey::random(&mut OsRng);
+        let signing = SigningKey::generate();
         let verifying = VerifyingKey::from(&signing);
         let pem = verifying
             .to_public_key_pem(p256::pkcs8::LineEnding::LF)

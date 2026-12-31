@@ -17,8 +17,8 @@ use ecdsa::signature::Signer;
 use oci_client::client::{ClientConfig, ClientProtocol};
 use oci_client::Client as OciClient;
 use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
+use p256::elliptic_curve::Generate;
 use p256::pkcs8::EncodePublicKey;
-use rand_core::OsRng;
 use sha2::{Digest, Sha256};
 use sindri_core::manifest::TrustOverride;
 use sindri_registry::{CosignVerifier, OciRef};
@@ -44,7 +44,7 @@ fn http_oci_client() -> OciClient {
 }
 
 fn write_pem_key_to(tmp: &TempDir, name: &str) -> (SigningKey, PathBuf) {
-    let signing = SigningKey::random(&mut OsRng);
+    let signing = SigningKey::generate();
     let verifying = VerifyingKey::from(&signing);
     let pem = verifying
         .to_public_key_pem(p256::pkcs8::LineEnding::LF)
@@ -73,7 +73,7 @@ fn safe_registry_name(registry: &str) -> String {
 /// is responsible for passing a filesystem-safe `registry` string —
 /// typically derived via [`safe_registry_name`].
 fn write_registry_trust_dir(root: &std::path::Path, registry: &str) -> SigningKey {
-    let signing = SigningKey::random(&mut OsRng);
+    let signing = SigningKey::generate();
     let verifying = VerifyingKey::from(&signing);
     let pem = verifying
         .to_public_key_pem(p256::pkcs8::LineEnding::LF)

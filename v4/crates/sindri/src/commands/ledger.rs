@@ -5,9 +5,9 @@
 //! (overridable in tests via the `path_override` field of each Args struct).
 
 use crate::commands::log::{ledger_path, LedgerEvent};
-use chrono::{DateTime, NaiveDate, TimeZone, Utc};
 use flate2::write::GzEncoder;
 use flate2::Compression;
+use jiff::{civil::Date, tz::TimeZone, Timestamp};
 use serde::Serialize;
 use sindri_core::exit_codes::{EXIT_ERROR, EXIT_SCHEMA_OR_RESOLVE_ERROR, EXIT_SUCCESS};
 use std::io::Write;
@@ -174,7 +174,7 @@ pub fn run_compact(args: CompactArgs) -> i32 {
     let ts = args
         .timestamp_override
         .clone()
-        .unwrap_or_else(|| chrono::Utc::now().format("%Y%m%dT%H%M%S").to_string());
+        .unwrap_or_else(|| Timestamp::now().strftime("%Y%m%dT%H%M%S").to_string());
     let archive_path = archive_dir.join(format!("ledger-archive-{}.jsonl.gz", ts));
 
     if let Err(e) = write_gzipped_jsonl(&archive_path, to_archive) {
@@ -269,12 +269,13 @@ fn write_gzipped_jsonl(path: &Path, events: &[LedgerEvent]) -> std::io::Result<(
 
 fn parse_iso_date(s: &str) -> Result<u64, String> {
     // Accept YYYY-MM-DD or full RFC-3339.
-    if let Ok(dt) = DateTime::parse_from_rfc3339(s) {
-        return Ok(dt.timestamp().max(0) as u64);
+    if let Ok(ts) = s.parse::<Timestamp>() {
+        return Ok(ts.as_second().max(0) as u64);
     }
-    if let Ok(d) = NaiveDate::parse_from_str(s, "%Y-%m-%d") {
-        let dt = Utc.from_utc_datetime(&d.and_hms_opt(0, 0, 0).unwrap_or_default());
-        return Ok(dt.timestamp().max(0) as u64);
+    if let Ok(day) = Date::strptime("%Y-%m-%d", s) {
+        if let Ok(midnight) = day.to_zoned_datetime(TimeZone::UTC) {
+            return Ok(midnight.timestamp().as_second().max(0) as u64);
+        }
     }
     Err(format!(
         "Cannot parse '{}' as an ISO-8601 date (try YYYY-MM-DD).",
@@ -394,6 +395,23 @@ mod tests {
         let ts = parse_iso_date("2026-04-01").unwrap();
         // 2026-04-01 00:00:00 UTC == 1775001600
         assert_eq!(ts, 1_775_001_600);
+    }
+
+    #[test]
+    fn parse_iso_date_accepts_rfc3339_with_an_offset() {
+        // Both are the same instant.
+        assert_eq!(
+            parse_iso_date("2026-04-01T02:00:00+02:00"),
+            Ok(1_775_001_600)
+        );
+        assert_eq!(parse_iso_date("2026-04-01T00:00:00Z"), Ok(1_775_001_600));
+    }
+
+    #[test]
+    fn parse_iso_date_clamps_before_1970_and_rejects_nonsense() {
+        assert_eq!(parse_iso_date("1969-12-31"), Ok(0));
+        assert!(parse_iso_date("2026-02-30").is_err());
+        assert!(parse_iso_date("yesterday").is_err());
     }
 
     #[test]

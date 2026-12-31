@@ -13,20 +13,6 @@
 
 [advisories]
 ignore = [
-    # RUSTSEC-2023-0071 — "Marvin attack" timing side-channel in `rsa` crate
-    # decryption.  Pulled in transitively by `sigstore` (X.509 / Fulcio /
-    # Rekor support).  Sindri only loads ECDSA P-256 cosign keys (see
-    # crates/sindri-registry/src/signing.rs); the RSA decryption path is
-    # never exercised, and no workspace crate references `rsa` directly.
-    # Path: rsa 0.9.10 <- sigstore 0.13.0 <- sindri-registry.
-    # Re-checked 2026-10-23: RustSec still lists no patched `rsa` release,
-    # and sigstore 0.14.0 (deferred major, Dependabot #332) still pulls
-    # rsa 0.9 via openidconnect (the `fulcio` feature that `cosign` enables),
-    # so no non-major fix exists.  Exit condition: remove this ignore once
-    # the `rsa` crate releases a constant-time fix or `sigstore` lets the
-    # rsa dependency be dropped.
-    "RUSTSEC-2023-0071",
-
     # RUSTSEC-2024-0449 — `unsafe-libyaml` is unmaintained (informational
     # "unmaintained" warning; no vulnerability, no CVE, no patched release).
     # https://rustsec.org/advisories/RUSTSEC-2024-0449
@@ -44,22 +30,4 @@ ignore = [
     # Exit condition: remove once v4 migrates off serde_yaml to a maintained
     # YAML crate and unsafe-libyaml leaves Cargo.lock.
     "RUSTSEC-2024-0449",
-
-    # RUSTSEC-2026-0173 — `proc-macro-error2` is unmaintained (informational
-    # "unmaintained" warning; no vulnerability, no CVE).
-    # https://rustsec.org/advisories/RUSTSEC-2026-0173
-    # Path: proc-macro-error2 2.0.1 <- getset 0.1.6 (proc-macro) <-
-    # oci-spec 0.8.4 / 0.9.0 <- oci-client 0.15.0 (via sigstore 0.13.0) /
-    # oci-client 0.17.0 <- sindri-registry.
-    # Fixable in-minor, deferred: getset 0.1.7 (released 2026-06-10) drops
-    # proc-macro-error2, and oci-spec requires `getset ^0.1.3`, so
-    # `cargo update -p getset --precise 0.1.7` removes this advisory with a
-    # lockfile-only patch bump.  It is deferred because this change is
-    # scoped to the audit configuration; the bump belongs in a `deps(v4)`
-    # change.
-    # Reachability: build-time only.  It is a dependency of the `getset`
-    # proc-macro and is not linked into any sindri binary.
-    # Exit condition: remove once Cargo.lock has getset >= 0.1.7 (or no
-    # longer contains proc-macro-error2).
-    "RUSTSEC-2026-0173",
 ]

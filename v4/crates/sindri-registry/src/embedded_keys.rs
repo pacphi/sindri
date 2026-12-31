@@ -78,7 +78,7 @@ pub static EMBEDDED_KEYS: &[EmbeddedKey] = &[];
 ///
 /// `now` should be an RFC3339 timestamp string; tests can pass any
 /// fixed value to make assertions deterministic. In production callers
-/// should pass `chrono::Utc::now().to_rfc3339()` (or equivalent).
+/// should pass the current UTC time in that form.
 ///
 /// Active means: `registry_alias` matches AND (`valid_until` is `None`
 /// OR `now <= valid_until` lexicographically — RFC3339 sorts).
