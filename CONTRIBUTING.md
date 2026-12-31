@@ -459,7 +459,7 @@ The following sections apply to both V2 and V3 development.
 
 - **README.md** - Teaser with links to detailed docs
 - **docs/** - Detailed documentation
-- **CLAUDE.md** - Developer guide for Claude Code
+- **AGENTS.md** - Rules for AI coding tools
 - **Extension README** - Per-extension documentation (optional)
 
 ### Documentation Naming Conventions
@@ -589,7 +589,7 @@ When adding features:
 
 - [ ] Update README.md if user-facing
 - [ ] Add/update docs/ files
-- [ ] Update CLAUDE.md if architecture changes
+- [ ] Update AGENTS.md if architecture changes
 - [ ] Add examples if applicable
 - [ ] Update schema files
 
