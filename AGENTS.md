@@ -1,54 +1,46 @@
-# Sindri — `v4` branch (Rust, redesigned)
+# Sindri: the `v4` branch
 
-v4 is the next-generation Rust implementation, promoted from `research/v4` during
-the April 2026 reorg. Different crate layout from v3:
+The redesigned Rust version of Sindri. It isn't released yet. `v3` stays in use next to it, and some v3 features were
+removed or changed on purpose: see `v4/docs/MIGRATION_FROM_V3.md`.
 
-```
-v4/
-├─ crates/                  # core sindri crates
-├─ registry-core/           # registry abstraction (new in v4)
-├─ renovate-plugin/         # automated dependency updates
-├─ tools/                   # auxiliary build tooling
-├─ docs/
-└─ schemas/
-```
+## Where things are
 
-## Stack
+- `v4/crates/`: the Rust code. `sindri` is the command people run, and the other crates each do one job.
+- `v4/registry-core/`: the built-in components and collections. `v4/docs/AUTHORING.md` says how to write one.
+- `v4/schemas/`: what the YAML files may contain. All but `lock.json` are generated from the code.
+- `v4/tools/`: generators and checks. `v4/renovate-plugin/`: update support for Renovate.
+- `v4/docs/ADRs/`: decisions. Read the one for your area before changing how it works.
 
-- Rust workspace, stable toolchain.
-- Plugin-oriented architecture (renovate-plugin, registry-core).
+## Commands
 
-## Build & test
+CI uses the newest stable Rust.
 
 ```bash
-cd v4 && cargo build --workspace
-cd v4 && cargo test --workspace
-cd v4 && cargo clippy --workspace --all-targets -- -D warnings
-cd v4 && cargo fmt --all --check
+cd v4
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cargo build --workspace
+cargo audit --deny warnings              # the same audit as CI
+cargo run -p target-doc-gen -- --check   # generated docs are up to date
+cargo run -p schema-gen -- --check       # generated schemas are up to date
 ```
 
-## Standards
+If one of the last two fails, run it again without `--check` and commit the result. Don't edit the files they check by
+hand.
 
-- Zero clippy warnings.
-- Format on save (`cargo fmt`).
-- Document public APIs with `///` doc comments.
+## Rules
 
-## CI
+- **No crossing streams.** Never merge or cherry-pick from another version branch. Make the fix here, against this
+  branch's own files.
+- Ask before moving a dependency to a new major version (new minor for 0.x packages).
+- An audit exception goes in `v4/.cargo/audit.toml`, with every detail the comment at its top asks for.
+- Signature and trust checks are in `v4/crates/sindri-registry/`. Never loosen one to make a test pass.
+- Document public functions with `///` comments.
+- Commands that create, start or destroy a target can use real cloud machines that cost money. Ask before running them
+  against anything but local or Docker targets.
+- Never commit `.gitnexus/` or secrets.
 
-Workflows live on `main` (`.github/workflows/ci-v4.yml`, `release-v4.yml`) and
-trigger on push/PR to `v4` or on `v4.*.*` tags.
+## Changes
 
-## GitNexus
-
-Optional. To index v4 locally:
-
-```bash
-npx gitnexus analyze --embeddings
-```
-
-`.gitnexus/` is **gitignored** — never commit it.
-
-## Relationship to v3
-
-v3 remains active in parallel. v4 is not a strict superset; some features were
-removed or redesigned. See `v4/docs/MIGRATION_FROM_V3.md` once authored.
+Open pull requests against `v4`. The CI steps live on `main` in `.github/workflows/ci-v4.yml`.
