@@ -1,33 +1,41 @@
-# Sindri — `v2` branch (Bash + Docker)
+# Sindri: the `v2` branch
 
-v2 is the Bash/Docker implementation. **Maintenance lane** — bug fixes, security
-updates, and documented enhancements. New features generally land in v3 or v4.
+The Bash and Docker version of Sindri. It gets bug fixes, security updates and small documented improvements. New
+features usually go to `v3` or `v4`.
 
-## Stack
+## Where things are
 
-- Bash CLI under `v2/cli/`.
-- Docker images built from `v2/Dockerfile` and `v2/docker/lib/`.
-- Deployment adapters under `v2/deploy/`.
-- Bats tests under `v2/test/`.
+- `v2/cli/`: the commands people run. Shared helpers are in `v2/cli/extension-manager-modules/` and `v2/docker/lib/`.
+- `v2/docker/lib/extensions/`: one folder per extension.
+- `v2/deploy/adapters/`: one script per place it can deploy to.
+- `v2/test/`: tests.
+- `v2/docs/`: this version's documents.
 
-## Standards
+## Commands
 
-- ShellCheck must pass on all `*.sh` files (config in `.shellcheckrc`).
-- Use `set -euo pipefail` at the top of every script.
-- Quote all variable expansions: `"$var"` not `$var`.
-- Reference shared helpers in `v2/cli/lib/` rather than duplicating logic.
-
-## CI
-
-Workflows live on `main` (`.github/workflows/ci-v2.yml` + `v2-*.yml`) and trigger
-on push/PR to `v2`. Locally:
+Run these from the top folder. This branch has no `package.json`, so the `make v2-*` targets that call `pnpm` don't work
+here.
 
 ```bash
-cd v2 && make test           # bats + shellcheck
-cd v2 && make build-image    # docker image
+bash v2/test/unit/yaml/run-all-yaml-tests.sh             # extension and profile checks
+shellcheck v2/cli/sindri                                 # check each script you change
+docker build -t sindri:v2-local -f v2/Dockerfile .       # build the image
+bash .github/scripts/v2/npm-audit.sh                     # the same audit as CI
 ```
 
-## Where docs live
+Some of the extension checks already fail on this branch. Compare with a run from before your change.
 
-`v2/docs/` only. Cross-version docs (FAQ, IDE guides, migration) have been split
-per branch — this branch's copies live under `v2/docs/`.
+## Rules
+
+- **No crossing streams.** Never merge or cherry-pick from another version branch. Make the fix here, against this
+  branch's own files.
+- Keep dependencies inside their current major version. Ask before a bigger jump.
+- Start new scripts with `set -euo pipefail`, and put quotes around variables: `"$var"`.
+- An audit exception goes in `v2/npm-audit-ignore`, with every detail the comment at its top asks for.
+- `sindri deploy` and `sindri destroy` can create or delete real cloud machines that cost money. Ask before running
+  them against anything but local Docker.
+
+## Changes
+
+Open pull requests against `v2`. The CI steps live on `main` in `.github/workflows/ci-v2.yml`. Patch releases come from
+`v2.5.x`, not from this branch.
