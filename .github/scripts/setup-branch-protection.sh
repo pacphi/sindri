@@ -82,7 +82,7 @@ EOF
       cat <<'EOF'
 CI / Build & Test (ubuntu-latest)
 CI / Build & Test (ubuntu-24.04-arm)
-CI / Build & Test (macos-14)
+CI / Build & Test (macos-latest)
 CI / Build & Test (windows-latest)
 CI / CI v4 Required Checks
 CI / Dependency Audit
