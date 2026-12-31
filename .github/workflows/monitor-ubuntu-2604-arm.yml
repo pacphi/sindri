@@ -68,7 +68,7 @@ jobs:
         run: |
           python3 - <<'PYEOF'
           """
-          Insert the ubuntu-26.04-arm matrix row just before macos-14 in each
+          Insert the ubuntu-26.04-arm matrix row just before macos-latest in each
           workflow. The row format mirrors the existing ubuntu-24.04-arm row
           in that file so the edit is mechanical and review-friendly.
           """
@@ -94,12 +94,12 @@ jobs:
           add_row(
               '.github/workflows/ci-v4.yml',
               '          - { os: ubuntu-26.04-arm, target: aarch64-unknown-linux-gnu, tier: 1 }\n',
-              'os: macos-14,',
+              'os: macos-latest,',
           )
           add_row(
               '.github/workflows/registry-core-publish.yml',
               '          - { os: ubuntu-26.04-arm, runner: linux-arm,   sample-component: "mise:nodejs" }\n',
-              'os: macos-14,',
+              'os: macos-latest,',
           )
           PYEOF
 
