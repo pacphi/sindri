@@ -30,4 +30,14 @@ ignore = [
     #   only the maintenance status).
     # Exit: remove when the workspace migrates to a YAML crate that does not depend on unsafe-libyaml.
     "RUSTSEC-2024-0449",
+
+    # RUSTSEC-2026-0543 (https://rustsec.org/advisories/RUSTSEC-2026-0543): chrono is unmaintained.
+    # Path: sindri and most workspace crates -> chrono 0.4.45 (direct; no third-party crate pulls it in)
+    # No fix: no patched release. The advisory suggests jiff or time; either is a new library in about 40 files,
+    #   which this line's no-major policy rules out. v4 has moved to jiff.
+    # Reachability: used at runtime for timestamps in ledgers, backups, BOMs and provider status (no known
+    #   vulnerability, only the maintenance status).
+    # Exit: remove if chrono is maintained again or the line moves to another date library. Look again at once if a
+    #   vulnerability is reported in chrono: no fix would be coming.
+    "RUSTSEC-2026-0543",
 ]
